@@ -111,11 +111,23 @@ try {
   $("#scene3d").innerHTML = `<p class="aide" style="padding:20px">La vue 3D ne peut pas s'afficher sur cet ordinateur (WebGL indisponible). Les vues Câblage et Liste marchent.</p>`;
 }
 function rendreIso() {
+  $("#scene3d").classList.toggle("avec-sel", !!sel);
   if (!v3) return;
   v3.rendre(S, sel);
   if (reAjuster) { reAjuster = false; v3.ajuster(); }
 }
 $("#bFit").onclick = () => v3?.ajuster();
+// noms des appareils et des câbles : masquables pour y voir plus clair (l'appareil sélectionné garde les siens)
+function noms(masquer) {
+  $("#scene3d").classList.toggle("sans-noms", masquer);
+  $("#bNoms").setAttribute("aria-pressed", masquer);
+  $("#bNoms").textContent = masquer ? "Afficher les noms" : "Masquer les noms";
+  try { localStorage.setItem("regie-eglise-noms", masquer ? "0" : "1"); } catch (e) {}
+}
+let nomsMasques = false;
+try { nomsMasques = localStorage.getItem("regie-eglise-noms") === "0"; } catch (e) {}
+noms(nomsMasques);
+$("#bNoms").onclick = () => noms(!$("#scene3d").classList.contains("sans-noms"));
 $("#bRotG").onclick = () => v3?.tourner(-1);
 $("#bRotD").onclick = () => v3?.tourner(1);
 $("#types").innerHTML = TYPES.map(([t, c]) => `<span><i class="${sansFil(t) ? "tir" : ""}" style="--c:${c}"></i>${t}</span>`).join("")

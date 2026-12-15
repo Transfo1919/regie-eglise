@@ -127,3 +127,5 @@ dialog footer span{flex:1}
   .actions button,.menu summary{min-height:38px;padding:0 10px;font-size:14px}
   .outils{padding:6px 12px;font-size:13px}
 }
+#scene3d.sans-noms .etq-a:not(.sel),#scene3d.sans-noms:not(.avec-sel) .etq-c{display:none}
+#bNoms[aria-pressed=true]{background:var(--ink);color:var(--panneau);border-color:var(--ink)}
