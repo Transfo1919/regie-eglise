@@ -281,6 +281,7 @@ function init(conteneur, rappels) {
   el.addEventListener("pointerdown", bas);
   el.addEventListener("pointermove", bouge);
   el.addEventListener("pointerup", haut);
+  el.addEventListener("pointercancel", haut);
   el.addEventListener("wheel", molette, { passive: false });
   return { rendre, ajuster, tourner, MODELES, modele, quantite };
 }
@@ -455,18 +456,47 @@ function tourner(sens) {
   az += (sens * Math.PI) / 4; dessiner();
 }
 
-// ---------------------------------------------------------------- souris
-let gl = null;
+// ---------------------------------------------------------------- souris et doigts
+let gl = null, pince = null;
+const doigts = new Map();
+function milieuEcart() {
+  const [a, b] = [...doigts.values()];
+  return { m: ndc({ clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 }), d: Math.hypot(a.x - b.x, a.y - b.y) || 1 };
+}
 function bas(e) {
+  doigts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  ren.domElement.setPointerCapture(e.pointerId);
+  if (doigts.size >= 2) {
+    // deux doigts : on abandonne le déplacement d'appareil en cours et on passe en zoom / déplacement de la vue
+    if (gl && gl.id && gl.bouge) {
+      const a = S0.appareils.find((x) => x.id === gl.id);
+      a.iso.x = gl.orig.x; a.iso.y = gl.orig.z; gl.g.position.copy(gl.orig); fils();
+    }
+    gl = null;
+    if (doigts.size === 2) {
+      const { m, d } = milieuEcart();
+      pince = { d0: d, z0: cam.zoom, cible0: cible.clone(), p0: surSol(m.x, m.y) };
+    }
+    return;
+  }
   const n = ndc(e);
   ray.setFromCamera(n, cam);
   const hit = ray.intersectObjects(groupeApps.children, true).find((h) => !h.object.userData.decor);
   let g = hit?.object; while (g && !g.userData.id) g = g.parent;
   gl = { id: g?.userData.id, g, x: e.clientX, y: e.clientY, bouge: false, p0: surSol(n.x, n.y), cible0: cible.clone(),
     orig: g ? g.position.clone() : null, avant: JSON.stringify(S0) };
-  ren.domElement.setPointerCapture(e.pointerId);
 }
 function bouge(e) {
+  if (doigts.has(e.pointerId)) doigts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pince && doigts.size === 2) {
+    const { m, d } = milieuEcart();
+    cam.zoom = Math.min(12, Math.max(0.15, pince.z0 * d / pince.d0)); cam.updateProjectionMatrix();
+    cible.copy(pince.cible0); placerCam();
+    const p = surSol(m.x, m.y);
+    if (p && pince.p0) cible.copy(pince.cible0).add(pince.p0.clone().sub(p));
+    dessiner();
+    return;
+  }
   if (!gl) return;
   if (!gl.bouge && Math.hypot(e.clientX - gl.x, e.clientY - gl.y) > 4) gl.bouge = true;
   if (!gl.bouge || !gl.p0) return;
@@ -485,7 +515,10 @@ function bouge(e) {
     cible.copy(gl.cible0).add(gl.p0.clone().sub(p)); dessiner();
   }
 }
-function haut() {
+function haut(e) {
+  doigts.delete(e.pointerId);
+  if (pince) { if (doigts.size < 2) pince = null; return; }
+  if (e.type === "pointercancel") { gl = null; return; }
   if (!gl) return;
   const g = gl; gl = null;
   if (g.bouge && g.id) cb.fin(g.avant);

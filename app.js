@@ -125,7 +125,7 @@ function rendreInfo() {
   const a = app(sel), el = $("#info");
   if (!a) {
     el.innerHTML = `<h2>${S.appareils.length} appareils, ${S.cables.filter((c) => c.n).length} câbles</h2>
-      <p class="aide">Cliquez un appareil pour voir où chaque prise est branchée. Glissez un appareil pour le déplacer, glissez le sol pour vous promener, la molette zoome.</p>
+      <p class="aide">Cliquez un appareil pour voir où chaque prise est branchée. Glissez un appareil pour le déplacer, glissez le sol pour vous promener. Pour zoomer : la molette, ou deux doigts sur téléphone.</p>
       <p class="aide">Pour ajouter un appareil ou un câble, passez par « + Appareil » ou « + Câble » : la vue câblage s'ouvre.</p>`;
     return;
   }
@@ -166,10 +166,11 @@ function rendreCab() {
   $("#cartes").innerHTML = cartes;
   rendreFils();
   W += 300; H += 300;
+  tailleToile = { W, H };
   const t = $("#toile");
-  t.style.width = W + "px"; t.style.height = H + "px"; t.style.transform = `scale(${Z})`;
+  t.style.width = W + "px"; t.style.height = H + "px";
   $("#fils").setAttribute("width", W); $("#fils").setAttribute("height", H);
-  $("#espace").style.width = W * Z + "px"; $("#espace").style.height = H * Z + "px";
+  appliquerZoom();
   if (focusCab) {
     const el = document.querySelector(`.carte[data-id="${CSS.escape(focusCab)}"]`);
     focusCab = null;
@@ -244,6 +245,47 @@ $("#plan").addEventListener("wheel", (e) => {
   e.preventDefault(); zoomer(e.deltaY > 0 ? 1 / 1.1 : 1.1);
 }, { passive: false });
 function zoomer(f) { Z = Math.min(2, Math.max(0.3, Z * f)); rendreCab(); }
+let tailleToile = { W: 600, H: 400 };
+function appliquerZoom() {
+  $("#toile").style.transform = `scale(${Z})`;
+  $("#espace").style.width = tailleToile.W * Z + "px"; $("#espace").style.height = tailleToile.H * Z + "px";
+}
+// téléphone : un doigt fait défiler, deux doigts zooment (pincer) et déplacent
+let pinceC = null, glisseC = null;
+const plan = $("#plan");
+function deuxDoigts(e) {
+  const r = plan.getBoundingClientRect(), [a, b] = e.touches;
+  return { mx: (a.clientX + b.clientX) / 2 - r.left, my: (a.clientY + b.clientY) / 2 - r.top, d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1 };
+}
+plan.addEventListener("touchstart", (e) => {
+  if (e.touches.length === 1) {
+    const t = e.touches[0];
+    glisseC = e.target.closest(".carte header, .dot") ? null : { x: t.clientX, y: t.clientY, sl: plan.scrollLeft, st: plan.scrollTop };
+    return;
+  }
+  glisseC = null;
+  if (e.touches.length !== 2) return;
+  // on n'a pas le droit de redessiner ici : les doigts posés sur une carte perdraient leurs événements
+  if (gC) { Object.assign(gC.a.cab, gC.orig); gC.el.style.left = gC.orig.x + "px"; gC.el.style.top = gC.orig.y + "px"; gC = null; rendreFils(); }
+  const { mx, my, d } = deuxDoigts(e);
+  pinceC = { d0: d, z0: Z, cx: (plan.scrollLeft + mx) / Z, cy: (plan.scrollTop + my) / Z };
+}, { passive: true });
+plan.addEventListener("touchmove", (e) => {
+  if (glisseC && e.touches.length === 1) {
+    e.preventDefault();
+    const t = e.touches[0];
+    plan.scrollLeft = glisseC.sl - (t.clientX - glisseC.x); plan.scrollTop = glisseC.st - (t.clientY - glisseC.y);
+    return;
+  }
+  if (!pinceC || e.touches.length !== 2) return;
+  e.preventDefault();
+  const { mx, my, d } = deuxDoigts(e);
+  Z = Math.min(2, Math.max(0.3, pinceC.z0 * d / pinceC.d0));
+  appliquerZoom();
+  plan.scrollLeft = pinceC.cx * Z - mx; plan.scrollTop = pinceC.cy * Z - my;
+}, { passive: false });
+plan.addEventListener("touchend", (e) => { if (e.touches.length < 2) pinceC = null; if (!e.touches.length) glisseC = null; });
+plan.addEventListener("touchcancel", () => { pinceC = null; glisseC = null; });
 $("#zPlus").onclick = () => zoomer(1.15);
 $("#zMoins").onclick = () => zoomer(1 / 1.15);
 
