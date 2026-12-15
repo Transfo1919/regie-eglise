@@ -334,8 +334,12 @@ function placeIso(fam, f) {
   return { x: cx + 400, y: cy };
 }
 function placeCab() {
+  // première place libre en partant du coin visible de la toile
   const pl = $("#plan");
-  return { x: Math.max(0, Math.round((pl.scrollLeft / Z + 40) / 10) * 10), y: Math.max(0, Math.round((pl.scrollTop / Z + 40) / 10) * 10) };
+  const x0 = Math.max(0, Math.round(pl.scrollLeft / Z / 10) * 10), y0 = Math.max(0, Math.round(pl.scrollTop / Z / 10) * 10);
+  const libre = (x, y) => !S.appareils.some((b) => x < b.cab.x + larg(b) + 30 && b.cab.x < x + 260 && y < b.cab.y + HT + b.ports.length * HL + 40 && b.cab.y < y + 140);
+  for (let dy = 0; dy < 4000; dy += 40) for (let dx = 0; dx < 1600; dx += 60) if (libre(x0 + dx, y0 + dy)) return { x: x0 + dx, y: y0 + dy };
+  return { x: x0, y: y0 };
 }
 
 // ------------------------------------------------------------------ fenêtre câble

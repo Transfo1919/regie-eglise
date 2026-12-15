@@ -117,3 +117,4 @@ dialog footer span{flex:1}
 #sync.ok{color:#1e8449}
 #sync.attente{color:var(--acc)}
 #sync.erreur{color:#c62828}
+[hidden]{display:none!important}
