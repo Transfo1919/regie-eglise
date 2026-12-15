@@ -158,22 +158,37 @@ function rendreInfo() {
 
 // ------------------------------------------------------------------ vue câblage
 const HT = 30, HL = 22;
-const larg = (a) => a.cab.w || 230;
+// disposition des prises : entrées à gauche, sorties à droite, côte à côte ;
+// les prises « entrée et sortie » prennent toute la largeur, en bas
+function dispo(a) {
+  const ins = a.ports.filter((p) => p.sens === "in"), outs = a.ports.filter((p) => p.sens === "out");
+  const ios = a.ports.filter((p) => p.sens === "io");
+  const deux = ins.length > 0 && outs.length > 0, pos = {};
+  if (deux) { ins.forEach((p, i) => (pos[p.id] = { r: i, c: "g" })); outs.forEach((p, i) => (pos[p.id] = { r: i, c: "d" })); }
+  else a.ports.filter((p) => p.sens !== "io").forEach((p, i) => (pos[p.id] = { r: i, c: "1" }));
+  const base = deux ? Math.max(ins.length, outs.length) : ins.length + outs.length;
+  ios.forEach((p, i) => (pos[p.id] = { r: base + i, c: "io" }));
+  return { deux, pos, lignes: base + ios.length };
+}
+const larg = (a) => a.cab.w || (dispo(a).deux ? 280 : 230);
+const hauteur = (a) => HT + dispo(a).lignes * HL + 6;
 function dot(a, pid, cote) {
-  const i = a.ports.findIndex((p) => p.id === pid);
-  return [a.cab.x + (cote === "d" ? larg(a) : 0), a.cab.y + HT + i * HL + HL / 2];
+  const r = dispo(a).pos[pid]?.r ?? 0;
+  return [a.cab.x + (cote === "d" ? larg(a) : 0), a.cab.y + HT + r * HL + HL / 2];
 }
 function rendreCab() {
   let W = 600, H = 400;
   const cartes = S.appareils.map((a) => {
-    W = Math.max(W, a.cab.x + larg(a)); H = Math.max(H, a.cab.y + HT + a.ports.length * HL + 6);
-    const c = (FAM[a.fam] || FAM.autre)[1];
+    W = Math.max(W, a.cab.x + larg(a)); H = Math.max(H, a.cab.y + hauteur(a));
+    const c = (FAM[a.fam] || FAM.autre)[1], d = dispo(a);
     const ports = a.ports.map((p) => {
       const pr = branche(a, p) ? " pris" : "";
       const at = (cote) => attente && attente.a === a.id && attente.p === p.id && attente.cote === cote ? " attente" : "";
-      return `<div class="port" data-p="${esc(p.id)}" title="${esc(SENS[p.sens])}">${p.sens !== "out" ? `<i class="dot g${pr}${at("g")}" data-cote="g"></i>` : ""}<span>${esc(p.nom)}</span>${p.sens !== "in" ? `<i class="dot d${pr}${at("d")}" data-cote="d"></i>` : ""}</div>`;
+      const { r, c: col } = d.pos[p.id];
+      const place = `grid-row:${r + 1};grid-column:${col === "d" ? 2 : col === "g" ? 1 : "1 / -1"}`;
+      return `<div class="port${col === "d" ? " s" : col === "io" ? " io" : ""}" data-p="${esc(p.id)}" title="${esc(p.nom)} (${esc(SENS[p.sens].toLowerCase())})" style="${place}">${p.sens !== "out" ? `<i class="dot g${pr}${at("g")}" data-cote="g"></i>` : ""}<span>${esc(p.nom)}</span>${p.sens !== "in" ? `<i class="dot d${pr}${at("d")}" data-cote="d"></i>` : ""}</div>`;
     }).join("");
-    return `<div class="carte${a.id === sel ? " sel" : ""}" data-id="${esc(a.id)}" style="left:${a.cab.x}px;top:${a.cab.y}px;width:${larg(a)}px;--c:${c}"><header>${esc(a.nom)}</header>${ports}</div>`;
+    return `<div class="carte${a.id === sel ? " sel" : ""}" data-id="${esc(a.id)}" style="left:${a.cab.x}px;top:${a.cab.y}px;width:${larg(a)}px;--c:${c}"><header>${esc(a.nom)}</header><div class="corps${d.deux ? " duo" : ""}">${ports}</div></div>`;
   }).join("");
   $("#cartes").innerHTML = cartes;
   rendreFils();
@@ -391,7 +406,7 @@ function placeCab() {
   // première place libre en partant du coin visible de la toile
   const pl = $("#plan");
   const x0 = Math.max(0, Math.round(pl.scrollLeft / Z / 10) * 10), y0 = Math.max(0, Math.round(pl.scrollTop / Z / 10) * 10);
-  const libre = (x, y) => !S.appareils.some((b) => x < b.cab.x + larg(b) + 30 && b.cab.x < x + 260 && y < b.cab.y + HT + b.ports.length * HL + 40 && b.cab.y < y + 140);
+  const libre = (x, y) => !S.appareils.some((b) => x < b.cab.x + larg(b) + 30 && b.cab.x < x + 260 && y < b.cab.y + hauteur(b) + 40 && b.cab.y < y + 140);
   for (let dy = 0; dy < 4000; dy += 40) for (let dx = 0; dx < 1600; dx += 60) if (libre(x0 + dx, y0 + dy)) return { x: x0 + dx, y: y0 + dy };
   return { x: x0, y: y0 };
 }

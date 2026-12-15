@@ -34,28 +34,28 @@ window.REGIE_INITIALE = (() => {
     "out:OUT façade ?", "out:OUT côtés ?", ...r(4, (i) => `out:OUT retour ${i} ?`),
     "out:OUT live G ?", "out:OUT live D ?", "io:Ethernet",
   ], [200, 170], [300, 0], [90, 60, 20], "console");
-  dev("fac", "Façade · 3 enceintes", "son", ["in:Entrée XLR (enceinte ou ampli ?)"], [400, -40], [640, 410], [30, 30, 70], "enceinte");
-  dev("cot", "Côtés · 4 enceintes", "son", ["in:Entrée XLR (enceinte ou ampli ?)"], [400, 70], [640, 485], [28, 28, 55], "enceinte_mur");
-  dev("ret", "Retours · 4 enceintes", "son", r(4, (i) => `in:Retour ${i} · entrée XLR`), [400, 180], [640, 560], [36, 30, 24], "retour");
+  dev("fac", "Façade · 3 enceintes", "son", ["in:Entrée XLR (enceinte ou ampli ?)"], [400, -40], [640, 0], [30, 30, 70], "enceinte");
+  dev("cot", "Côtés · 4 enceintes", "son", ["in:Entrée XLR (enceinte ou ampli ?)"], [400, 70], [640, 75], [28, 28, 55], "enceinte_mur");
+  dev("ret", "Retours · 4 enceintes", "son", r(4, (i) => `in:Retour ${i} · entrée XLR`), [400, 180], [640, 150], [36, 30, 24], "retour");
 
   // ---- live
-  dev("sca", "Scarlett 4i4", "live", ["in:Entrée 1 (XLR)", "in:Entrée 2 (XLR)", "io:USB-C"], [580, 180], [640, 700], [36, 24, 10], "scarlett");
-  dev("pcl", "PC live (OBS)", "live", ["in:USB-C 1", "in:USB-C 2", "io:Wi-Fi"], [740, 210], [1260, 700], [44, 30, 6], "laptop");
+  dev("sca", "Scarlett 4i4", "live", ["in:Entrée 1 (XLR)", "in:Entrée 2 (XLR)", "io:USB-C"], [580, 180], [640, 300], [36, 24, 10], "scarlett");
+  dev("pcl", "PC live (OBS)", "live", ["in:USB-C 1", "in:USB-C 2", "io:Wi-Fi"], [740, 210], [1300, 330], [44, 30, 6], "laptop");
   dev("atem", "ATEM Mini Pro", "live", ["out:USB-C (webcam)", ...r(4, (i) => `in:HDMI IN ${i}`), "out:HDMI OUT"],
-    [740, 330], [960, 780], [40, 20, 8], "melangeur");
-  dev("ptz", "Caméra PTZ 360", "live", ["out:Sortie HDMI"], [900, 350], [640, 830], [20, 20, 26], "camera");
-  dev("tels", "2 smartphones", "live", ["io:Smartphone 1 · Wi-Fi", "io:Smartphone 2 · Wi-Fi"], [900, 210], [640, 920], [16, 10, 30], "smartphone");
+    [740, 330], [960, 420], [40, 20, 8], "melangeur");
+  dev("ptz", "Caméra PTZ 360", "live", ["out:Sortie HDMI"], [900, 350], [640, 440], [20, 20, 26], "camera");
+  dev("tels", "2 smartphones", "live", ["io:Smartphone 1 · Wi-Fi", "io:Smartphone 2 · Wi-Fi"], [900, 210], [640, 530], [16, 10, 30], "smartphone");
 
   // ---- réseau
-  dev("box", "Box 5G Meteor", "reseau", ["io:Ethernet (RJ45)", "io:Wi-Fi", "out:5G"], [740, 60], [1560, 700], [30, 20, 30], "box");
-  dev("yt", "YouTube · Facebook", "reseau", ["in:Internet"], [920, 40], [1860, 760], [40, 40, 8], "nuage");
+  dev("box", "Box 5G Meteor", "reseau", ["io:Ethernet (RJ45)", "io:Wi-Fi", "out:5G"], [740, 60], [1620, 330], [30, 20, 30], "box");
+  dev("yt", "YouTube · Facebook", "reseau", ["in:Internet"], [920, 40], [1920, 380], [40, 40, 8], "nuage");
 
   // ---- projection
   dev("pcp", "PC projection (VideoPsalm)", "video", ["out:Sortie HDMI", "out:Sortie jack (casque)", "io:Wi-Fi"],
-    [200, 480], [640, 1040], [44, 30, 6], "laptop");
-  dev("spl", "Splitter HDMI", "video", ["in:Entrée HDMI", "out:Sortie 1", "out:Sortie 2"], [380, 480], [960, 1040], [24, 16, 8], "splitter");
-  dev("pch", "Projecteur chantres", "video", ["in:Entrée HDMI"], [560, 440], [1260, 1020], [40, 34, 16], "projecteur");
-  dev("pas", "Projecteur assemblée", "video", ["in:Entrée HDMI"], [560, 560], [1260, 1110], [40, 34, 16], "projecteur");
+    [200, 480], [640, 650], [44, 30, 6], "laptop");
+  dev("spl", "Splitter HDMI", "video", ["in:Entrée HDMI", "out:Sortie 1", "out:Sortie 2"], [380, 480], [960, 650], [24, 16, 8], "splitter");
+  dev("pch", "Projecteur chantres", "video", ["in:Entrée HDMI"], [560, 440], [1300, 630], [40, 34, 16], "projecteur");
+  dev("pas", "Projecteur assemblée", "video", ["in:Entrée HDMI"], [560, 560], [1300, 720], [40, 34, 16], "projecteur");
 
   // ---- câbles
   const cables = [];
