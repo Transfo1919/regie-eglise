@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Régie de l'église</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="barre">
+  <h1>Régie</h1>
+  <span id="sync" hidden></span>
+  <nav>
+    <a href="#vue-3d" data-vue="vue-3d">Vue 3D</a>
+    <a href="#cablage" data-vue="cablage">Câblage</a>
+    <a href="#cables" data-vue="cables">Liste des câbles</a>
+  </nav>
+  <div class="actions">
+    <button id="bApp" class="prim">+ Appareil</button>
+    <button id="bCable">+ Câble</button>
+    <button id="bUndo" title="Ctrl+Z">Annuler</button>
+    <details class="menu">
+      <summary>Fichier</summary>
+      <div>
+        <button id="bSheets">Google Sheets…</button>
+        <button id="bExport">Exporter (regie.json)</button>
+        <label class="bouton">Importer un fichier<input id="fImport" type="file" accept=".json,application/json" hidden></label>
+        <button id="bCsv">Liste des câbles en CSV</button>
+        <button id="bReset" class="danger">Revenir au schéma de départ</button>
+      </div>
+    </details>
+  </div>
+</header>
+
+<main>
+  <section id="vue-3d" class="vue">
+    <div class="scene">
+      <div id="scene3d" aria-label="Vue 3D de la régie"></div>
+      <div class="types" id="types"></div>
+      <div class="flottant"><button id="bRotG" aria-label="Tourner la vue à gauche">⟲</button><button id="bRotD" aria-label="Tourner la vue à droite">⟳</button><button id="bFit">Recentrer</button></div>
+    </div>
+    <aside id="info"></aside>
+  </section>
+
+  <section id="cablage" class="vue">
+    <div class="outils">
+      <span id="aide">Cliquez une prise (rond) puis une autre pour tirer un câble. Glissez un titre pour déplacer l'appareil, cliquez-le pour le modifier.</span>
+      <span class="zoom"><button id="zMoins" aria-label="Dézoomer">−</button><button id="zPlus" aria-label="Zoomer">+</button></span>
+    </div>
+    <div id="plan"><div id="espace"><div id="toile"><svg id="fils"></svg><div id="cartes"></div></div></div></div>
+  </section>
+
+  <section id="cables" class="vue">
+    <div class="outils"><input id="filtre" type="search" placeholder="Filtrer : XLR, X32, C12, retour…"><span id="compte"></span></div>
+    <div class="scroll"><table id="tCables"><thead><tr><th>N°</th><th>Type</th><th>De</th><th>Vers</th><th>Remarque</th></tr></thead><tbody></tbody></table></div>
+  </section>
+</main>
+
+<dialog id="dApp">
+  <form method="dialog">
+    <h2 id="dAppT">Appareil</h2>
+    <label>Nom <input id="fNom" required autocomplete="off"></label>
+    <div class="deux">
+      <label>Famille <select id="fFam"></select></label>
+      <label>Modèle 3D <select id="fMod"></select></label>
+    </div>
+    <fieldset>
+      <legend>Prises</legend>
+      <div id="fPorts"></div>
+      <button type="button" id="fAddPort">+ Ajouter une prise</button>
+    </fieldset>
+    <details>
+      <summary>Affichage dans la vue 3D</summary>
+      <label>Nombre d'exemplaires dessinés <input id="fNb" type="number" min="1" max="8" placeholder="automatique"></label>
+      <p class="petit">Largeur, profondeur et hauteur servent seulement au modèle « Boîte simple ».</p>
+      <div class="trois">
+        <label>Largeur <input id="fL" type="number" min="4" step="2"></label>
+        <label>Profondeur <input id="fP" type="number" min="4" step="2"></label>
+        <label>Hauteur <input id="fH" type="number" min="2" step="2"></label>
+      </div>
+    </details>
+    <footer>
+      <button type="button" id="fSupprApp" class="danger">Supprimer</button>
+      <span></span>
+      <button value="annuler" formnovalidate>Annuler</button>
+      <button value="ok" class="prim">Enregistrer</button>
+    </footer>
+  </form>
+</dialog>
+
+<dialog id="dCable">
+  <form method="dialog">
+    <h2 id="dCableT">Câble</h2>
+    <div class="deux">
+      <label>Numéro <input id="cNum" autocomplete="off" placeholder="vide si sans fil"></label>
+      <label>Type <input id="cType" list="lTypes" required autocomplete="off"></label>
+    </div>
+    <datalist id="lTypes"></datalist>
+    <div class="deux">
+      <label>De <select id="cDeA"></select></label>
+      <label>Prise <select id="cDeP"></select></label>
+    </div>
+    <div class="deux">
+      <label>Vers <select id="cVersA"></select></label>
+      <label>Prise <select id="cVersP"></select></label>
+    </div>
+    <label>Remarque <input id="cRem" autocomplete="off"></label>
+    <label class="coche"><input id="cOcc" type="checkbox"> Branché seulement à la demande</label>
+    <footer>
+      <button type="button" id="cSuppr" class="danger">Supprimer</button>
+      <span></span>
+      <button value="annuler" formnovalidate>Annuler</button>
+      <button value="ok" class="prim">Enregistrer</button>
+    </footer>
+  </form>
+</dialog>
+
+<dialog id="dSheets">
+  <form method="dialog">
+    <h2>Enregistrer dans Google Sheets</h2>
+    <p class="petit">Collez l'adresse de l'application Web créée depuis votre Google Sheet (elle se termine par /exec). Le site y enregistre tout à chaque modification et la relit à l'ouverture.</p>
+    <label>Adresse de l'application Web <input id="gUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
+    <label>Mot de passe (si vous en avez mis un dans le script) <input id="gCle" type="password" autocomplete="off"></label>
+    <p id="gEtat" class="petit"></p>
+    <footer>
+      <button type="button" id="gCouper" class="danger">Déconnecter</button>
+      <span></span>
+      <button value="annuler" formnovalidate>Fermer</button>
+      <button value="ok" class="prim">Connecter</button>
+    </footer>
+  </form>
+</dialog>
+
+<dialog id="dReset">
+  <form method="dialog">
+    <h2>Revenir au schéma de départ ?</h2>
+    <p>Vos ajouts et déplacements seront effacés de ce navigateur. Exportez d'abord si vous voulez les garder.</p>
+    <footer><span></span><button value="annuler">Garder mes modifications</button><button value="ok" class="danger">Effacer</button></footer>
+  </form>
+</dialog>
+
+<script src="lib/three.min.js"></script>
+<script src="vue3d.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
